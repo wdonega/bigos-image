@@ -1,0 +1,92 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "_meta": {
+      "title": "@video_in"
+    },
+    "inputs": {
+      "file": "input.mp4"
+    }
+  },
+  "2": {
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "Components"
+    },
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "RTXVideoSuperResolution",
+    "_meta": {
+      "title": "@pass1"
+    },
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "resize_type": "scale by multiplier",
+      "resize_type.scale": 1.0,
+      "quality": "DENOISE_HIGH",
+      "strength": 1.0,
+      "image_encoding": "8-bit RGB"
+    }
+  },
+  "4": {
+    "class_type": "RTXVideoSuperResolution",
+    "_meta": {
+      "title": "@upscale"
+    },
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "resize_type": "scale by multiplier",
+      "resize_type.scale": 2.0,
+      "quality": "ULTRA",
+      "strength": 1.0,
+      "image_encoding": "8-bit RGB"
+    }
+  },
+  "5": {
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "Create Video"
+    },
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "fps": [
+        "2",
+        2
+      ],
+      "audio": [
+        "2",
+        1
+      ]
+    }
+  },
+  "6": {
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "@save"
+    },
+    "inputs": {
+      "video": [
+        "5",
+        0
+      ],
+      "filename_prefix": "bigos/spike-rtx",
+      "format": "auto",
+      "codec": "auto"
+    }
+  }
+}

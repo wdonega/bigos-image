@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEdit, buildEffect, buildFluxEdit, buildModelT2I, buildT2I, randomSeed, buildVideo, MAX_VIDEO_REFS } from "./build";
+import { buildEdit, buildEffect, buildFluxEdit, buildModelT2I, buildT2I, randomSeed, buildVideo, MAX_VIDEO_REFS, videoPass1Size } from "./build";
 import { type ApiGraph, WorkflowError, findNodeId, setInputs } from "./graph";
 import { loadTemplate } from "./templates";
 
@@ -149,15 +149,40 @@ describe("randomSeed", () => {
 });
 
 describe("buildVideo", () => {
-  const video = { prompt: "detailed_description: a dog", width: 1280, height: 736, frames: 124, seed: 7 };
+  const video = { prompt: "detailed_description: a dog", width: 1280, height: 736, frames: 124, seed: 7, sparse: true };
+  const titles = (g: ReturnType<typeof buildVideo>) => Object.values(g).map((n) => n._meta?.title);
+  const guider2 = (g: ReturnType<typeof buildVideo>) => g[findNodeId(g, "Pass 2 Guider")].inputs.model;
 
-  it("text to video: writes prompt, size, frames and seed on the native graph", () => {
+  it("pass 1 runs at 2/3 of the final size, multiples of 32", () => {
+    expect(videoPass1Size({ width: 1280, height: 736 })).toEqual({ width: 864, height: 480 });
+    expect(videoPass1Size({ width: 1920, height: 1088 })).toEqual({ width: 1280, height: 736 });
+    expect(videoPass1Size({ width: 736, height: 1280 })).toEqual({ width: 480, height: 864 });
+  });
+
+  it("text to video: prompt, pass-1 size, frames and seed; latent upscale to the final size", () => {
     const graph = buildVideo(loadTemplate("video_fl2va"), { ...video, images: [] });
     const node = graph[findNodeId(graph, "@video")];
     expect(node.class_type).toBe("MiniMaxH3ImageToVideo");
-    expect(node.inputs).toMatchObject({ prompt: video.prompt, width: 1280, height: 736, length: 124 });
+    expect(node.inputs).toMatchObject({ prompt: video.prompt, width: 864, height: 480, length: 124 });
+    expect(graph[findNodeId(graph, "@upscale")].inputs).toMatchObject({ mode: "target dimensions", "mode.width": 1280, "mode.height": 736 });
     expect(graph[findNodeId(graph, "@seed")].inputs.noise_seed).toBe(7);
     expect(Object.values(graph).some((n) => n.class_type === "MiniMaxH3DirectorCS")).toBe(false);
+  });
+
+  it("sparse: pass 2 drops the low-VRAM patches and reads sparse attention over the backend", () => {
+    const graph = buildVideo(loadTemplate("video_fl2va"), { ...video, images: [] });
+    const sparse = findNodeId(graph, "@sparse");
+    expect(guider2(graph)).toEqual([sparse, 0]);
+    expect(graph[sparse].inputs.model).toEqual([findNodeId(graph, "@pass2_attention"), 0]);
+    expect(titles(graph)).not.toContain("@pass2_head_groups");
+    expect(titles(graph)).not.toContain("@pass2_ff_chunks");
+  });
+
+  it("dense: pass 2 keeps the low-VRAM patches and has no sparse attention", () => {
+    const graph = buildVideo(loadTemplate("video_ref2va"), { ...video, sparse: false, images: ["a.png"] });
+    expect(titles(graph)).not.toContain("@sparse");
+    expect(guider2(graph)).toEqual([findNodeId(graph, "@pass2_ff_chunks"), 0]);
+    expect(titles(graph)).toContain("@pass2_head_groups");
   });
 
   it("references: clones @image_1 and links each one to ref_images.ref_image_N", () => {

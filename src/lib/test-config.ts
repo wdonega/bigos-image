@@ -28,5 +28,5 @@ export const testConfig: Config = {
     factors: { upscale: 50, clean: 1.7 },
     warnMinutes: [20, 40, 60],
   },
-  video: { pixels: { normal: 921_600, high: 2_073_600 }, maxRefs: 9, timeoutMs: 40 * 60_000 },
+  video: { pixels: { normal: 921_600, high: 2_073_600 }, maxRefs: 9, timeoutMs: 40 * 60_000, sparseMaxSeconds: 8 },
 };

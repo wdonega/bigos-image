@@ -324,6 +324,7 @@ async function buildGraph(
       frames: data.video.frames,
       seed: data.seed,
       images: names,
+      sparse: data.video.seconds <= config.video.sparseMaxSeconds,
     });
   }
   const prompt = buildPrompt(data.finalPrompt ?? data.fallbackPrompt, data.transparentBackground);

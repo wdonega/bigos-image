@@ -5,7 +5,7 @@
 
 Arquivos esperados em `api/`: `api/t2i_api.json`, `api/edit_api.json`, `api/video_fl2va_api.json` e `api/video_ref2va_api.json`.
 
-Os dois de vídeo (MiniMax H3, spec §14 decisão 28) foram derivados do `api/video_api.json` (o workflow com o nó `MiniMaxH3DirectorCS`, mantido só como referência): o Director foi trocado pelos nós nativos `MiniMaxH3ImageToVideo` (sem referências) e `MiniMaxH3ReferenceToVideo` (com referências), mais `MiniMaxH3SigmaShift`.
+Os dois de vídeo (MiniMax H3, spec §14 decisão 28) foram derivados do `api/video_api.json` (o workflow com o nó `MiniMaxH3DirectorCS`, mantido só como referência): o Director foi trocado pelos nós nativos `MiniMaxH3ImageToVideo` (sem referências) e `MiniMaxH3ReferenceToVideo` (com referências), mais `MiniMaxH3SigmaShift`. Em 2026-11-04 (decisão 35) viraram **dois passes**, derivados de `news/video_*_2pass_api.json` (do workflow "Ep48 Deno MiniMax H3 R2V Turbo 8+2"), sem a prévia do 1º passe.
 
 ## Como exportar
 
@@ -54,6 +54,9 @@ Vídeo:
 | `@video` | `MiniMaxH3ImageToVideo` / `MiniMaxH3ReferenceToVideo` | `prompt`, `width`, `height`, `length` | ✓ | ✓ |
 | `@seed` | `RandomNoise` | `noise_seed` | ✓ | ✓ |
 | `@image_1` | `LoadImage` | `image` (clonado para `image_2` a `image_9`, ligados em `ref_images.ref_image_N`) | | ✓ |
+| `@upscale` | `MinimaxH3LatentUpscaler3D` | `mode.width`, `mode.height` (tamanho final; `@video` recebe 2/3) | ✓ | ✓ |
+| `@sparse` | `BlockSparseAttention` | — (removido em vídeos acima de `VIDEO_SPARSE_MAX_SECONDS`) | ✓ | ✓ |
+| `@pass2_attention` / `@pass2_head_groups` / `@pass2_ff_chunks` | `ModelAttentionBackend` / `MiniMaxLowVRAMAttention` / `MiniMaxChunkFeedForward` | — (os patches saem quando há `@sparse`) | ✓ | ✓ |
 | `@save` | `VHS_VideoCombine` | — (mp4 h264 + áudio) | ✓ | ✓ |
 
 Música (`audio_minimax_music_3.json`, spec §14 decisão 30; mantém o nome do export):

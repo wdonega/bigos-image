@@ -11,8 +11,8 @@ import { runPrompt } from "../../src/lib/comfy/run.ts";
 import { getConfig } from "../../src/lib/config.ts";
 import { buildPrompt } from "../../src/lib/prompt.ts";
 import { buildVideoPrompt, videoFrames } from "../../src/lib/video.ts";
-import { buildEdit, buildT2I, buildVideo } from "../../src/lib/workflow/build.ts";
-import { type ApiGraph, findNodeId } from "../../src/lib/workflow/graph.ts";
+import { addVideoRefs, buildEdit, buildT2I, buildVideo } from "../../src/lib/workflow/build.ts";
+import { type ApiGraph, findNodeId, setInputs } from "../../src/lib/workflow/graph.ts";
 
 const config = getConfig();
 const WF = path.resolve("..", "comfyui-workflows", "workflows");
@@ -250,8 +250,8 @@ const VIDEO_MODELS: Record<string, { maxRefs: number; textToVideo: boolean; buil
     build: async (c, seed) => {
       const prompt = buildVideoPrompt({ description: c.description, soundscape: c.sound, music: "", references: c.refs.length });
       const images = await Promise.all(c.refs.map(refFile));
-      const graph = buildVideo(app(images.length ? "video_ref2va_api" : "video_fl2va_api"), { prompt, width: VW, height: VH, frames: videoFrames(5), seed, images });
-      return { graph, save: "403", prompt };
+      const graph = buildVideo(app(images.length ? "video_ref2va_api" : "video_fl2va_api"), { prompt, width: VW, height: VH, frames: videoFrames(5), seed, images, sparse: true });
+      return { graph, save: findNodeId(graph, "@save"), prompt };
     },
   },
   "h3-turbo-v4": {
@@ -260,7 +260,11 @@ const VIDEO_MODELS: Record<string, { maxRefs: number; textToVideo: boolean; buil
     build: async (c, seed) => {
       const prompt = buildVideoPrompt({ description: c.description, soundscape: c.sound, music: "", references: c.refs.length });
       const images = await Promise.all(c.refs.map(refFile));
-      const graph = buildVideo(repo("02-h3-turbo-v4"), { prompt, width: VW, height: VH, frames: videoFrames(5), seed, images });
+      // Single-pass graph: buildVideo now expects the two-pass titles, so only the shared parts.
+      const graph = repo("02-h3-turbo-v4");
+      setInputs(graph, "@video", { prompt, width: VW, height: VH, length: videoFrames(5) });
+      setInputs(graph, "@seed", { noise_seed: seed });
+      addVideoRefs(graph, images);
       return { graph, save: findNodeId(graph, "@save"), prompt };
     },
   },

@@ -135,23 +135,26 @@ Qwen Image 2.1 (transparent background) — nodes `TextEncodeQwenImage21`, `Qwen
 
 ### Video tab — MiniMax H3
 
-Built-in nodes (`MiniMaxH3ImageToVideo`, `MiniMaxH3ReferenceToVideo`, `MiniMaxH3SigmaShift`, `SamplerCustomAdvanced`…) plus two community node packs:
+Two passes (spec §14, decision 35): 8 steps at 2/3 of the final size, a MiniMax H3 latent upscale to the final size, then the last 2 steps with a refiner LoRA. Built-in nodes (`MiniMaxH3ImageToVideo`, `MiniMaxH3ReferenceToVideo`, `MiniMaxH3SigmaShift`, `BlockSparseAttention`, `SamplerCustomAdvanced`, `LTXVSeparateAVLatent`…) plus three community node packs:
 
 | Pack | Nodes used | Repository |
 |------|-----------|------------|
 | KJNodes | `MiniMaxLowVRAMAttention`, `MiniMaxChunkFeedForward` | [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) |
 | VideoHelperSuite | `VHS_VideoCombine` (MP4 with audio) | [Kosinkadink/ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) |
+| H3 latent upscaler | `MinimaxH3LatentUpscaler3D` | [LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) |
 
 | Type | File | Folder | Download |
 |------|------|--------|----------|
 | Diffusion (no references) | `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | `diffusion_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) |
-| Diffusion (with references) | `minimax_h3_ref2va_pruned_int8_convrot.safetensors` | `diffusion_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) |
+| Diffusion (with references, DenoMix v3) | `MiniMax-H3_DenoMix_ref2va_pruned_int8_v3.safetensors` | `diffusion_models/` | [Deno2026/MiniMax-H3-DenoMix](https://huggingface.co/Deno2026/MiniMax-H3-DenoMix/resolve/main/MiniMax-H3_DenoMix_ref2va_pruned_int8_v3.safetensors) |
 | Text encoder | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | `text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) |
 | Video VAE | `minimax_h3_video_vae_int8_convrot.safetensors` | `vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) |
 | Audio VAE | `minimax_h3_audio_vae_fp32.safetensors` | `vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |
-| 3-step LoRA (TaoMate) | `minimax_h3_taomate_fl2va_3step_ema_comfyui.safetensors` | `loras/` | see note below |
-
-> **TaoMate LoRA:** it comes from [TaoLiveAIGC/TaoMate-H3](https://huggingface.co/TaoLiveAIGC/TaoMate-H3), published in PEFT format (`adapter_model.safetensors`), not in ComfyUI's. No public file has the exact name the workflow uses; it is a ComfyUI conversion. Use a ComfyUI conversion of this LoRA and save it under that name (or change `lora_name` in both `workflows/api/video_*_api.json`).
+| 8-step LoRA, no references (both passes) | `MiniMax-H3-FL2VA-Acc-8Step_pruned_comfy.safetensors` | `loras/` | [Kijai/MiniMax-H3-experimental](https://huggingface.co/Kijai/MiniMax-H3-experimental/resolve/main/loras/MiniMax-H3-FL2VA-Acc-8Step_pruned_comfy.safetensors) |
+| 8-step LoRA, references (pass 1) | `MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors` | `loras/` | [Kijai/MiniMax-H3-experimental](https://huggingface.co/Kijai/MiniMax-H3-experimental/resolve/main/loras/MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors) |
+| DMD LoRA, references (pass 2) | `minimax_h3_dmd_ref2va_8step_turbo_pruned.safetensors` | `loras/` | [drbaph/MiniMax-H3-Turbo-Lora-ComfyUI](https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/resolve/main/experimental/minimax_h3_dmd_ref2va_8step_turbo_pruned.safetensors) |
+| Refiner LoRA (pass 2) | `minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors` | `loras/` | [Kijai/MiniMax-H3-experimental](https://huggingface.co/Kijai/MiniMax-H3-experimental/resolve/main/loras/minimax_h3_open_regenerate_2k_refiner_rank_16_bf16.safetensors) |
+| Latent upscaler | `minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors` | `latent_upscale_models/` | [LBH-123-AI/Minimax_h3_latent_Upscaler](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors) |
 
 ### Music tab — MiniMax Music 3
 

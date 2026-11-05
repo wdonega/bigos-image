@@ -11,6 +11,13 @@ const PROMPT = ["prompt", "negative_prompt"];
 const LATENT = ["width", "height"];
 const SAMPLER = ["seed", "steps", "cfg", "sampler_name", "scheduler"];
 const VIDEO = ["prompt", "width", "height", "length"];
+const VIDEO_2PASS = {
+  "@upscale": ["MinimaxH3LatentUpscaler3D", ["mode.width", "mode.height"]],
+  "@sparse": ["BlockSparseAttention", []],
+  "@pass2_attention": ["ModelAttentionBackend", []],
+  "@pass2_head_groups": ["MiniMaxLowVRAMAttention", []],
+  "@pass2_ff_chunks": ["MiniMaxChunkFeedForward", []],
+};
 
 // title -> [class_type, inputs the backend writes (must be values, not links)]
 const EXPECTED = {
@@ -54,9 +61,11 @@ const EXPECTED = {
     "@save": ["SaveImage", []],
   },
   // Video (spec §14, decision 28): the Director node replaced by ComfyUI's native MiniMax H3 nodes.
+  // Two passes (spec §14, decision 35); the builder drops @sparse or the pass-2 low-VRAM patches.
   "video_fl2va_api.json": {
     "@video": ["MiniMaxH3ImageToVideo", VIDEO],
     "@seed": ["RandomNoise", ["noise_seed"]],
+    ...VIDEO_2PASS,
     "@save": ["VHS_VideoCombine", []],
   },
   // Music (spec §14, decision 30): the owner's MiniMax Music 3 export, kept under its own name.
@@ -69,6 +78,7 @@ const EXPECTED = {
     "@video": ["MiniMaxH3ReferenceToVideo", VIDEO],
     "@seed": ["RandomNoise", ["noise_seed"]],
     "@image_1": ["LoadImage", ["image"]],
+    ...VIDEO_2PASS,
     "@save": ["VHS_VideoCombine", []],
   },
   // Video effects (spec §14, decision 31): derived from ../comfyui-workflows (workflows/README.md).

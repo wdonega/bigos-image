@@ -33,7 +33,7 @@ docker compose -f docker-compose-dev.yml build   # gera a imagem Docker (ghcr.io
 COMFY_URL=… docker compose up -d                 # roda a imagem gerada + Redis (só COMFY_URL é obrigatória)
 pnpm check:workflows      # valida workflows/api/*.json
 pnpm smoke                # ponta a ponta pela API (precisa do app rodando e do ComfyUI)
-pnpm smoke:video          # 1 vídeo de 5 s de ponta a ponta (--refs: com uma referência)
+pnpm smoke:video          # 1 vídeo de ponta a ponta (--refs: com uma referência; --seconds=N, padrão 5)
 pnpm smoke:music          # 1 música de 30 s de ponta a ponta (--instrumental: sem letra)
 pnpm smoke:effects [efeito] # 1 efeito de vídeo de ponta a ponta (remove_people, face_swap, animate, character_swap)
 pnpm acceptance           # critérios do §13 contra o app e o ComfyUI reais (~4 min de GPU)
@@ -49,7 +49,7 @@ Código em `src/lib/` usa imports relativos com extensão `.ts` (para rodar dire
 
 ## Configuração (`.env`, ver `.env.example`; só `COMFY_URL` e `REDIS_URL` são obrigatórias, o resto tem padrão em `src/lib/config.ts`)
 
-`COMFY_URL`, `COMFY_WAKE_SECONDS`, `REDIS_URL`, `STORAGE_DIR`, `MAX_REFS`, `MAX_PIXELS`, `MIN_SIDE`, `MAX_ASPECT_RATIO`, `MAX_INPUT_PIXELS`, `MAX_REFS_TOTAL_PIXELS`, `MAX_UPLOAD_MB`, `RETENTION_HOURS`, `JOB_TIMEOUT_MINUTES`, `STEPS_NORMAL`, `STEPS_HIGH`, `VIDEO_PIXELS_NORMAL`, `VIDEO_PIXELS_HIGH`, `MAX_VIDEO_REFS`, `VIDEO_JOB_TIMEOUT_MINUTES`, `MUSIC_JOB_TIMEOUT_MINUTES`, `EFFECT_DEFAULT_SECONDS`, `EFFECT_MAX_SECONDS`, `EFFECT_JOB_TIMEOUT_MINUTES`, `RESTORE_MAX_UPLOAD_MB`, `RESTORE_MAX_UPSCALE_SECONDS`, `RESTORE_MAX_CLEAN_SECONDS`, `RESTORE_CHUNK_FRAMES`, `RESTORE_CHUNK_TIMEOUT_MINUTES`, `RESTORE_UPSCALER`, `RESTORE_UPSCALE_FACTOR`, `RESTORE_CLEAN_FACTOR`, `RESTORE_WARN_MINUTES`, e opcionais `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_INPUT_CHARS`, `LLM_DISABLE_THINKING` (Melhorar texto e etapa final; a chave só no `.env`). Nunca deixe limites fixos no código: leia da configuração.
+`COMFY_URL`, `COMFY_WAKE_SECONDS`, `REDIS_URL`, `STORAGE_DIR`, `MAX_REFS`, `MAX_PIXELS`, `MIN_SIDE`, `MAX_ASPECT_RATIO`, `MAX_INPUT_PIXELS`, `MAX_REFS_TOTAL_PIXELS`, `MAX_UPLOAD_MB`, `RETENTION_HOURS`, `JOB_TIMEOUT_MINUTES`, `STEPS_NORMAL`, `STEPS_HIGH`, `VIDEO_PIXELS_NORMAL`, `VIDEO_PIXELS_HIGH`, `MAX_VIDEO_REFS`, `VIDEO_JOB_TIMEOUT_MINUTES`, `VIDEO_SPARSE_MAX_SECONDS`, `MUSIC_JOB_TIMEOUT_MINUTES`, `EFFECT_DEFAULT_SECONDS`, `EFFECT_MAX_SECONDS`, `EFFECT_JOB_TIMEOUT_MINUTES`, `RESTORE_MAX_UPLOAD_MB`, `RESTORE_MAX_UPSCALE_SECONDS`, `RESTORE_MAX_CLEAN_SECONDS`, `RESTORE_CHUNK_FRAMES`, `RESTORE_CHUNK_TIMEOUT_MINUTES`, `RESTORE_UPSCALER`, `RESTORE_UPSCALE_FACTOR`, `RESTORE_CLEAN_FACTOR`, `RESTORE_WARN_MINUTES`, e opcionais `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_MAX_INPUT_CHARS`, `LLM_DISABLE_THINKING` (Melhorar texto e etapa final; a chave só no `.env`). Nunca deixe limites fixos no código: leia da configuração.
 
 ## Arquitetura (resumo; detalhes na spec)
 

@@ -1,12 +1,13 @@
 // End-to-end video check through the app's HTTP API (needs the app running and ComfyUI).
-// Usage: pnpm smoke:video [base-url] [--refs]   (default http://localhost:3000)
-// Creates a 5 s video (text only, or with the app icon as <Picture 1> with --refs), then checks
+// Usage: pnpm smoke:video [base-url] [--refs] [--seconds=N]   (default http://localhost:3000, 5 s)
+// Creates a video (text only, or with the app icon as <Picture 1> with --refs), then checks
 // the MP4 route: byte ranges (206) and H.264 + AAC tracks in the file.
 import { readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => !a.startsWith("--")) ?? "http://localhost:3000";
 const withRefs = args.includes("--refs");
+const seconds = Number(args.find((a) => a.startsWith("--seconds="))?.split("=")[1] ?? 5);
 
 let images: string[] = [];
 if (withRefs) {
@@ -23,7 +24,7 @@ const body = {
     : "Um golden retriever correndo na praia ao pôr do sol, ondas batendo",
   images,
   ratio: "16:9",
-  duration: 5,
+  duration: seconds,
   quality: "normal",
 };
 const res = await fetch(`${base}/api/jobs`, {

@@ -29,6 +29,9 @@ const envSchema = z.object({
   // ComfyUI's MiniMaxH3ReferenceToVideo takes at most 9 reference images.
   MAX_VIDEO_REFS: positiveInt.max(9).default(9),
   VIDEO_JOB_TIMEOUT_MINUTES: positiveInt.default(40),
+  // Videos up to this long use block-sparse attention on pass 2 (faster); longer ones go dense
+  // (sparse turned grainy at 15 s; spec §14, decision 35).
+  VIDEO_SPARSE_MAX_SECONDS: positiveInt.default(8),
   // Music (MiniMax Music 3): time limit of one song.
   MUSIC_JOB_TIMEOUT_MINUTES: positiveInt.default(20),
   // Video effects (spec §14, decision 31): the section chosen in the trim editor starts at
@@ -100,7 +103,7 @@ export type Config = {
   retentionMs: number;
   jobTimeoutMs: number;
   steps: { normal: number; high: number };
-  video: { pixels: { normal: number; high: number }; maxRefs: number; timeoutMs: number };
+  video: { pixels: { normal: number; high: number }; maxRefs: number; timeoutMs: number; sparseMaxSeconds: number };
   music: { timeoutMs: number };
   effects: { defaultSeconds: number; maxSeconds: number; timeoutMs: number };
   restore: {
@@ -143,6 +146,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
       pixels: { normal: e.VIDEO_PIXELS_NORMAL, high: e.VIDEO_PIXELS_HIGH },
       maxRefs: e.MAX_VIDEO_REFS,
       timeoutMs: e.VIDEO_JOB_TIMEOUT_MINUTES * 60_000,
+      sparseMaxSeconds: e.VIDEO_SPARSE_MAX_SECONDS,
     },
     music: { timeoutMs: e.MUSIC_JOB_TIMEOUT_MINUTES * 60_000 },
     effects: {

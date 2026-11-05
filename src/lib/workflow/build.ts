@@ -143,6 +143,7 @@ const refInput = (n: number) => `ref_images.ref_image_${n}`;
 
 export type VideoParams = {
   prompt: string;
+  /** Final size (multiples of 32); pass 1 runs at 2/3 of it. */
   width: number;
   height: number;
   /** Frames at 24 fps on H3's 17k + 5 grid. */
@@ -150,28 +151,62 @@ export type VideoParams = {
   seed: number;
   /** ComfyUI file names (from /upload/image); empty on the text-to-video graph. */
   images: string[];
+  /** Block-sparse attention on pass 2 (fast; grainy on long videos) instead of dense. */
+  sparse: boolean;
 };
 
+/** Pass 1 runs at 1/1.5 of the final size, snapped to 32 (the latent upscaler's align). */
+export const VIDEO_PASS1_RATIO = 1.5;
+export function videoPass1Size({ width, height }: Size): Size {
+  const snap = (v: number) => Math.max(32, Math.round(v / VIDEO_PASS1_RATIO / 32) * 32);
+  return { width: snap(width), height: snap(height) };
+}
+
 /**
- * Video graphs: `video_fl2va` (no references) or `video_ref2va` (@image_1 cloned per reference,
- * like the edit graph). Steps and sampler are fixed in the graph (3-step LoRA).
+ * Video graphs (spec §14, decision 35): two passes — 8 steps at 2/3 size, MiniMax H3 latent
+ * upscale to the final size with the audio frozen, then the last 2 steps with the refiner LoRA.
+ * `video_fl2va` (no references) or `video_ref2va` (@image_1 cloned per reference, like the edit
+ * graph). Pass 2 uses either @sparse (without the low-VRAM patches, which it clashes with) or
+ * dense attention with them.
  */
 export function buildVideo(template: ApiGraph, p: VideoParams): ApiGraph {
   const graph = structuredClone(template);
-  setInputs(graph, "@video", { prompt: p.prompt, width: p.width, height: p.height, length: p.frames });
+  const pass1 = videoPass1Size(p);
+  setInputs(graph, "@video", { prompt: p.prompt, width: pass1.width, height: pass1.height, length: p.frames });
+  setInputs(graph, "@upscale", { "mode.width": p.width, "mode.height": p.height });
   setInputs(graph, "@seed", { noise_seed: p.seed });
-  if (p.images.length === 0) return graph;
-  if (p.images.length > MAX_VIDEO_REFS) {
-    throw new WorkflowError(`Video takes at most ${MAX_VIDEO_REFS} references, got ${p.images.length}`);
+  const sparseId = findNodeId(graph, "@sparse");
+  if (p.sparse) {
+    // BlockSparseAttention reads the attention backend directly.
+    graph[sparseId].inputs.model = [findNodeId(graph, "@pass2_attention"), 0];
+    delete graph[findNodeId(graph, "@pass2_head_groups")];
+    delete graph[findNodeId(graph, "@pass2_ff_chunks")];
+  } else {
+    const upstream = graph[sparseId].inputs.model;
+    for (const node of Object.values(graph)) {
+      const link = node.inputs.model;
+      if (Array.isArray(link) && link[0] === sparseId) node.inputs.model = upstream;
+    }
+    delete graph[sparseId];
   }
-  setInputs(graph, "@image_1", { image: p.images[0] });
+  addVideoRefs(graph, p.images);
+  return graph;
+}
+
+/** Sets @image_1 and clones it once per extra reference, linked to ref_images.ref_image_N. */
+export function addVideoRefs(graph: ApiGraph, images: string[]): void {
+  if (images.length === 0) return;
+  if (images.length > MAX_VIDEO_REFS) {
+    throw new WorkflowError(`Video takes at most ${MAX_VIDEO_REFS} references, got ${images.length}`);
+  }
+  setInputs(graph, "@image_1", { image: images[0] });
   const firstId = findNodeId(graph, "@image_1");
   const video = graph[findNodeId(graph, "@video")];
   const firstLink = video.inputs[refInput(1)];
   if (!Array.isArray(firstLink) || firstLink[0] !== firstId) {
     throw new WorkflowError(`@video input "${refInput(1)}" is not linked to @image_1`);
   }
-  p.images.slice(1).forEach((name, i) => {
+  images.slice(1).forEach((name, i) => {
     const n = i + 2;
     const id = `${firstId}_image_${n}`;
     const clone = structuredClone(graph[firstId]);
@@ -180,7 +215,6 @@ export function buildVideo(template: ApiGraph, p: VideoParams): ApiGraph {
     graph[id] = clone;
     video.inputs[refInput(n)] = [id, 0];
   });
-  return graph;
 }
 
 export type MusicParams = {
