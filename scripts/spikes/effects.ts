@@ -102,7 +102,7 @@ for (const c of selected) {
     const { entry } = await runPrompt(client, graph, {
       timeoutMs: 60 * 60_000,
       outageMs: 120_000,
-      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : "w"),
+      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : p.phase === "waiting" ? "w" : ""),
     });
     const seconds = (Date.now() - t0) / 1000;
     const out = (entry.outputs ?? {})[findNodeId(graph, "@save")] as Record<string, unknown>;

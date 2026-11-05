@@ -4,7 +4,9 @@ import { type PromptEvent, parseComfyMessage } from "./events.ts";
 
 export type RunProgress =
   | { phase: "waiting"; position: number | null }
-  | { phase: "running"; value: number; max: number };
+  | { phase: "running"; value: number; max: number; node?: string }
+  /** A node started; not stored as job progress (the worker may turn it into a position). */
+  | { phase: "node"; node: string };
 
 /** The subset of ComfyClient that runPrompt needs (lets tests pass a fake). */
 export type RunClient = {
@@ -101,11 +103,12 @@ export async function runPrompt(
     if (event.type === "started") started = true;
     if (event.type === "progress") {
       started = true;
-      options.onProgress?.({ phase: "running", value: event.value, max: event.max });
+      options.onProgress?.({ phase: "running", value: event.value, max: event.max, node: event.node });
     }
+    if (event.type === "node") options.onProgress?.({ phase: "node", node: event.node });
     if (event.type === "failed") socketFailure = new ComfyError("failed", event.message);
     if (event.type === "interrupted") socketFailure = new ComfyError("interrupted", "interrupted");
-    if (event.type !== "progress") wake();
+    if (event.type !== "progress" && event.type !== "node") wake();
   };
 
   // Connect before queuing so no event is missed.

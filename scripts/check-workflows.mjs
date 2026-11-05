@@ -13,6 +13,9 @@ const SAMPLER = ["seed", "steps", "cfg", "sampler_name", "scheduler"];
 const VIDEO = ["prompt", "width", "height", "length"];
 const VIDEO_2PASS = {
   "@upscale": ["MinimaxH3LatentUpscaler3D", ["mode.width", "mode.height"]],
+  // Progress bar stages (src/lib/jobs/progress.ts).
+  "@pass1_sampler": ["SamplerCustomAdvanced", []],
+  "@pass2_sampler": ["SamplerCustomAdvanced", []],
   "@sparse": ["BlockSparseAttention", []],
   "@pass2_attention": ["ModelAttentionBackend", []],
   "@pass2_head_groups": ["MiniMaxLowVRAMAttention", []],

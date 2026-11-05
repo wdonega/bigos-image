@@ -2,7 +2,9 @@
 
 export type PromptEvent =
   | { type: "started" }
-  | { type: "progress"; value: number; max: number }
+  | { type: "progress"; value: number; max: number; node?: string }
+  /** A node started running (no progress of its own yet). */
+  | { type: "node"; node: string }
   | { type: "finished" }
   | { type: "failed"; message: string }
   | { type: "interrupted" };
@@ -24,12 +26,18 @@ export function parseComfyMessage(raw: unknown, promptId: string): PromptEvent |
     case "execution_start":
       return { type: "started" };
     case "progress":
-      return { type: "progress", value: Number(data.value), max: Number(data.max) };
+      return {
+        type: "progress",
+        value: Number(data.value),
+        max: Number(data.max),
+        ...(typeof data.node === "string" ? { node: data.node } : {}),
+      };
     case "execution_success":
       return { type: "finished" };
     case "executing":
       // node === null marks the end of the prompt; the caller confirms the outcome in /history.
-      return data.node === null ? { type: "finished" } : null;
+      if (data.node === null) return { type: "finished" };
+      return typeof data.node === "string" ? { type: "node", node: data.node } : null;
     case "execution_error":
       return {
         type: "failed",

@@ -54,6 +54,7 @@ Vídeo:
 | `@video` | `MiniMaxH3ImageToVideo` / `MiniMaxH3ReferenceToVideo` | `prompt`, `width`, `height`, `length` | ✓ | ✓ |
 | `@seed` | `RandomNoise` | `noise_seed` | ✓ | ✓ |
 | `@image_1` | `LoadImage` | `image` (clonado para `image_2` a `image_9`, ligados em `ref_images.ref_image_N`) | | ✓ |
+| `@pass1_sampler` / `@pass2_sampler` | `SamplerCustomAdvanced` | — (só para dividir a barra de progresso) | ✓ | ✓ |
 | `@upscale` | `MinimaxH3LatentUpscaler3D` | `mode.width`, `mode.height` (tamanho final; `@video` recebe 2/3) | ✓ | ✓ |
 | `@sparse` | `BlockSparseAttention` | — (removido em vídeos acima de `VIDEO_SPARSE_MAX_SECONDS`) | ✓ | ✓ |
 | `@pass2_attention` / `@pass2_head_groups` / `@pass2_ff_chunks` | `ModelAttentionBackend` / `MiniMaxLowVRAMAttention` / `MiniMaxChunkFeedForward` | — (os patches saem quando há `@sparse`) | ✓ | ✓ |

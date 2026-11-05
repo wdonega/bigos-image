@@ -389,7 +389,7 @@ for (const r of selected) {
     const { entry } = await runPrompt(client, built.graph, {
       timeoutMs: 60 * 60_000,
       outageMs: 5 * 60_000,
-      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : "w"),
+      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : p.phase === "waiting" ? "w" : ""),
     });
     const wall = (Date.now() - t0) / 1000;
     const out = entry.outputs?.[built.save] as { images?: ImageRef[]; gifs?: ImageRef[] } | undefined;

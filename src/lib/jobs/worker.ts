@@ -19,6 +19,7 @@ import { FfmpegError, cutSection, frameAt, probe } from "../ffmpeg.ts";
 import { readTapeMeta, tapeFile } from "../tapes.ts";
 import { buildEdit, buildEffect, buildFluxEdit, buildModelT2I, buildMusic, buildT2I, buildVideo } from "../workflow/build.ts";
 import { UPSCALERS } from "../restore.ts";
+import { stagedProgress } from "./progress.ts";
 import { removeWork, runRestore } from "./restore.ts";
 import { type ApiGraph, findNodeId } from "../workflow/graph.ts";
 import { loadTemplate } from "../workflow/templates.ts";
@@ -405,6 +406,8 @@ async function processJob(
     }
     const graph = await buildGraph(id, job.data, client, config, warnings);
     let bestShare = 0;
+    // Two-pass video: each long node gets its slice of the bar (spec §14, decision 35).
+    const stageShare = isVideo(job.data) ? stagedProgress(graph) : null;
     const { entry } = await runPrompt(client, graph, {
       timeoutMs: isEffect(job.data)
         ? config.effects.timeoutMs
@@ -418,13 +421,18 @@ async function processJob(
       knownPromptId: job.data.promptId,
       onPromptId: (promptId) => job.updateData({ ...job.data, promptId }),
       onProgress: (progress) => {
-        // Nodes after the sampler (video decode) report their own 0→100%: never move the bar back.
-        if (progress.phase === "running") {
-          const share = progress.max > 0 ? progress.value / progress.max : 0;
-          if (share < bestShare) return;
-          bestShare = share;
+        if (progress.phase === "waiting") {
+          void job.updateProgress(progress).catch(() => {});
+          return;
         }
-        void job.updateProgress(progress).catch(() => {});
+        const fraction = progress.phase === "running" && progress.max > 0 ? progress.value / progress.max : 0;
+        let share: number | null = fraction;
+        if (stageShare) share = progress.node ? stageShare(progress.node, fraction) : null;
+        else if (progress.phase === "node") share = null;
+        // Nodes after the sampler (video decode) report their own 0→100%: never move the bar back.
+        if (share === null || share < bestShare) return;
+        bestShare = share;
+        void job.updateProgress({ phase: "running", value: Math.round(share * 1000), max: 1000 }).catch(() => {});
       },
       signal: controller.signal,
     });

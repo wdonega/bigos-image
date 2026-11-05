@@ -25,9 +25,18 @@ describe("parseComfyMessage", () => {
     ).toEqual({ type: "failed", message: "KSampler: OOM" });
   });
 
-  it("ignores other prompts, running nodes, binary frames and junk", () => {
+  it("tells which node is running or reporting progress", () => {
+    expect(parseComfyMessage(msg("executing", { prompt_id: "p1", node: "12" }), "p1")).toEqual({ type: "node", node: "12" });
+    expect(parseComfyMessage(msg("progress", { prompt_id: "p1", value: 1, max: 8, node: "54" }), "p1")).toEqual({
+      type: "progress",
+      value: 1,
+      max: 8,
+      node: "54",
+    });
+  });
+
+  it("ignores other prompts, binary frames and junk", () => {
     expect(parseComfyMessage(msg("progress", { prompt_id: "other", value: 1, max: 2 }), "p1")).toBeNull();
-    expect(parseComfyMessage(msg("executing", { prompt_id: "p1", node: "12" }), "p1")).toBeNull();
     expect(parseComfyMessage(new ArrayBuffer(8), "p1")).toBeNull();
     expect(parseComfyMessage("not json", "p1")).toBeNull();
     expect(parseComfyMessage(msg("status", { status: {} }), "p1")).toBeNull();

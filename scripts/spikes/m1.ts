@@ -96,7 +96,7 @@ for (const c of selected) {
   try {
     const { promptId, entry } = await runPrompt(client, graph, {
       timeoutMs: config.jobTimeoutMs,
-      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : "w"),
+      onProgress: (p) => process.stdout.write(p.phase === "running" ? "." : p.phase === "waiting" ? "w" : ""),
     });
     const seconds = (Date.now() - t0) / 1000;
     const ref = outputImage(entry, findNodeId(graph, "@save"));

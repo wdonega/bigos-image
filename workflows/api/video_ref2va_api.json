@@ -328,7 +328,7 @@
   "54": {
     "class_type": "SamplerCustomAdvanced",
     "_meta": {
-      "title": "Pass 1 Sampling"
+      "title": "@pass1_sampler"
     },
     "inputs": {
       "noise": [
@@ -432,7 +432,7 @@
   "60": {
     "class_type": "SamplerCustomAdvanced",
     "_meta": {
-      "title": "Pass 2 Sampling"
+      "title": "@pass2_sampler"
     },
     "inputs": {
       "noise": [
